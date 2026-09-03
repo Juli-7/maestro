@@ -1,0 +1,68 @@
+import Piano from "@/components/Piano";
+import IntervalDrill from "@/components/IntervalDrill";
+import SimpleTable from "@/components/SimpleTable";
+
+## Why intervals matter
+
+Every melody you've ever hummed is just a chain of distances between notes. An **interval** is simply the
+distance between two notes, measured in **half steps** (semitones) — the smallest step on a piano, from one key
+to its immediate neighbor. On your keyboard, C to C# is one half step.
+
+Intervals are the vocabulary of music. When you can name and *hear* them, you can figure out melodies by ear,
+understand why chords sound the way they do, and describe what you want to play without touching an instrument.
+
+<blockquote>
+**Try this now:** tap `C4` on the piano below, then tap `G4`. That gap — C up to G — is seven half steps, and
+its name is a **perfect 5th**. This is the interval that starts *Twinkle Twinkle Little Star*.
+</blockquote>
+
+<Piano lowMidi={48} highMidi={84} />
+
+## Counting half steps
+
+To measure any interval, start on the lower note and count **every key you touch, black or white**, until you
+reach the upper note. The count is the interval's size in half steps.
+
+Here's a quick reference for the intervals that matter most to beginners. Tap around on the piano and try the
+common ones in the table:
+
+<SimpleTable
+  headers={["Half steps", "Name", "Shortcut", "You know it from…"]}
+  rows={[
+    [2, "Major 2nd", "M2", "Happy Birthday"],
+    [3, "Minor 3rd", "m3", "Greensleeves"],
+    [4, "Major 3rd", "M3", "When the Saints"],
+    [5, "Perfect 4th", "P4", "Here Comes the Bride"],
+    [7, "Perfect 5th", "P5", "Twinkle Twinkle"],
+    [9, "Major 6th", "M6", "the NBC chime"],
+    [12, "Octave", "P8", "Somewhere Over the Rainbow"],
+  ]}
+/>
+
+Notice the pattern: intervals named **perfect** (4th, 5th, 8ve) sound "stable" and open, while the 2nds, 3rds
+and 6ths come in two sizes — **major** (the larger) and **minor** (the smaller). If two notes collide too close
+together (1 half step apart, a **minor 2nd**), you get a classic "dissonant" crunch — not a mistake, just a
+strong color that most songs use sparingly.
+
+## Train your ear
+
+Reading about intervals only gets you halfway — your ears need the reps. Play a round of the trainer below and
+try to name the interval you hear before peeking at the piano highlight.
+
+<IntervalDrill />
+
+<blockquote>
+**Practice tip:** run the drill in **melodic** mode first (notes one after another — easier to hear). When you
+score 8/10, switch to **harmonic** mode (both notes together). Add intervals like the tritone and minor 7th to
+your pill selection once the basics feel easy.
+</blockquote>
+
+## Wrap-up
+
+- An interval is the distance between two notes, counted in half steps.
+- Half steps become **minor** or **major** (2nds, 3rds, 6ths, 7ths) or **perfect** (4th, 5th, octave).
+- With interval ear-training under your belt, you're ready for scales — because a major scale is really just a
+  fixed recipe of intervals. That's next in this track.
+
+Got questions about anything here? Open **Maestro** (bottom-right) and ask — he'll explain it a dozen different
+ways until it clicks.

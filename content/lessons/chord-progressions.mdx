@@ -1,0 +1,72 @@
+import Piano from "@/components/Piano";
+import ChordSandbox from "@/components/ChordSandbox";
+import SimpleTable from "@/components/SimpleTable";
+
+## A chord is three notes stacked
+
+When you hear a chord — that warm "block" of sound under a melody — you're hearing several notes at once. The
+most common building block is the **triad**: a chord of three notes. In C major, all the triads you need are
+built from the notes of the C major scale, and they're hiding right in the white keys of the piano.
+
+Here's the rule: a **major** triad takes a root note, then skips up **4 half steps** (a major 3rd) and **3 more**
+(a minor 3rd). Flip those two intervals around and you get a **minor** triad. Try it on the piano below —
+compare `C + E + G` with `A + C + E`:
+
+- **C major** = C, E, G — bright, grounded, "home".
+- **A minor** = A, C, E — a little darker, but still calm.
+
+<blockquote>
+**Tap it:** play `C4`, `E4`, `G4` together on the piano, then play `A3`, `C4`, `E4` together. Both are triads —
+only the middle note changed, and the whole mood shifted.
+</blockquote>
+
+<Piano lowMidi={48} highMidi={84} />
+
+## The C major family: seven chords with seven jobs
+
+Every note of the C major scale can be a chord root. Stack thirds on each one and you get a family of chords
+that works beautifully together — because they all share notes of the same scale.
+
+<SimpleTable
+  headers={["Chord", "Notes", "Degree", "Role in the key"]}
+  rows={[
+    ["C", "C E G", "I", "Tonic — home, rest, resolution"],
+    ["Dm", "D F A", "ii", "Soft, wistful movement"],
+    ["Em", "E G B", "iii", "Tender, melancholy color"],
+    ["F", "F A C", "IV", "Subdominant — lifts away from home"],
+    ["G", "G B D", "V", "Dominant — tension that pulls back to C"],
+    ["Am", "A C E", "vi", "Sad-but-sweet relative minor mood"],
+    ["B°", "B D F", "vii°", "Spicy, unstable — rarely lingers"],
+  ]}
+/>
+
+Musicians write progressions as **roman numerals** so they can talk about *roles* instead of specific notes:
+play "I–V–vi–IV" and you can instantly transpose it to any key. Degree symbols: uppercase = major, lowercase =
+minor, ° = diminished.
+
+## A progression tells a story
+
+A **chord progression** is just a sequence of these chords — and a song's emotional arc comes from which roles
+you visit and how you return home. The **V chord** (G) is the classic troublemaker: it contains the note B,
+which strains toward the C right next to it. Play `G` then `C` and you'll *feel* the resolution. That pull is
+called **voice leading**, and you can exploit it every time you write.
+
+Now it's your turn. Use the sandbox below to build progressions by tapping chords in order — they play as you
+add them.
+
+<ChordSandbox />
+
+<blockquote>
+**Start here:** load the **pop classic** preset (I–V–vi–IV — C, G, Am, F) and listen a few times. That single
+pattern powers thousands of hit songs. Then try the **emotional pivot** (vi–IV–I–V) — same chords, different
+order, totally different feel. Progressions are storytelling: order is everything.
+</blockquote>
+
+## Wrap-up
+
+- A triad stacks two thirds on a root: major = 4 + 3 half steps, minor = 3 + 4.
+- Every scale degree of C major has a chord with a role — and roman numerals let you reuse patterns in any key.
+- V pulls to I. The best progressions leave home (tonic), wander through tension, and bring you back.
+
+Finished building something you like? Ask **Maestro** to critique your progression — tell him the chord sequence
+and he'll suggest how to make it stronger. Up next: writing hooks and lyrics over progressions like these.

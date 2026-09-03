@@ -1,0 +1,225 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { C_KEY_CHORDS, C7_CHORD, PROGRESSION_PRESETS, type MappedChord, type ProgressionPreset } from "@/lib/theory";
+import { ensureAudio, stopAll, playChord, playProgression, audioTimeNow } from "@/lib/audio";
+import { askTutor, onSandboxLoad } from "@/lib/tutor";
+
+const MAX_BARS = 8;
+const ALL_CHORDS: MappedChord[] = [...C_KEY_CHORDS, C7_CHORD];
+
+export default function ChordSandbox() {
+  const [sequence, setSequence] = useState<MappedChord[]>([]);
+  const [playingIndex, setPlayingIndex] = useState<number | null>(null);
+  const [flashIndex, setFlashIndex] = useState<number | null>(null);
+  const uiTimerRef = useRef<number | null>(null);
+  const runIdRef = useRef(0);
+
+  useEffect(() => () => {
+    if (uiTimerRef.current) window.clearInterval(uiTimerRef.current);
+    stopAll();
+  }, []);
+
+  useEffect(() => {
+    return onSandboxLoad((labels) => {
+      const chords = labels
+        .map((label) => ALL_CHORDS.find((c) => c.label === label))
+        .filter((c): c is MappedChord => c !== undefined)
+        .slice(0, MAX_BARS);
+      if (chords.length === 0) return;
+      runIdRef.current += 1;
+      if (uiTimerRef.current) {
+        window.clearInterval(uiTimerRef.current);
+        uiTimerRef.current = null;
+      }
+      setPlayingIndex(null);
+      setFlashIndex(chords.length - 1);
+      setSequence(chords);
+      window.setTimeout(() => setFlashIndex(null), 600);
+    });
+  }, []);
+
+  function stopPlayback() {
+    runIdRef.current += 1;
+    if (uiTimerRef.current) {
+      window.clearInterval(uiTimerRef.current);
+      uiTimerRef.current = null;
+    }
+    setPlayingIndex(null);
+    stopAll();
+  }
+
+  function handlePlay() {
+    ensureAudio();
+    if (sequence.length === 0) return;
+    runIdRef.current += 1;
+    const runId = runIdRef.current;
+    if (uiTimerRef.current) {
+      window.clearInterval(uiTimerRef.current);
+      uiTimerRef.current = null;
+    }
+    const info = playProgression(
+      sequence.map((c) => c.midis)
+    );
+    if (!info) return;
+    const totalDur = sequence.length * info.barDur;
+    setPlayingIndex(0);
+    uiTimerRef.current = window.setInterval(() => {
+      if (runIdRef.current !== runId) return;
+      const elapsed = audioTimeNow() - info.start;
+      if (elapsed >= totalDur - 0.05) {
+        if (uiTimerRef.current) window.clearInterval(uiTimerRef.current);
+        uiTimerRef.current = null;
+        setPlayingIndex(null);
+        return;
+      }
+      const idx = Math.min(Math.floor(elapsed / info.barDur), sequence.length - 1);
+      setPlayingIndex(idx);
+    }, 100);
+  }
+
+  function addChord(chord: MappedChord) {
+    ensureAudio();
+    if (sequence.length >= MAX_BARS) return;
+    stopPlayback();
+    playChord(chord.midis);
+    setFlashIndex(sequence.length);
+    setSequence((s) => [...s, chord]);
+    window.setTimeout(() => setFlashIndex(null), 350);
+  }
+
+  function loadPreset(preset: ProgressionPreset) {
+    const chords = preset.labels.map(
+      (label) => ALL_CHORDS.find((c) => c.label === label)!
+    );
+    stopPlayback();
+    setSequence(chords);
+  }
+
+  function askAboutProgression() {
+    if (sequence.length === 0) return;
+    const names = sequence.map((c) => c.label).join(" – ");
+    askTutor(
+      `I built a chord progression in C major: ${names}. What mood does it create and how can I improve it?`
+    );
+  }
+
+  return (
+    <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Progression Sandbox</h3>
+        <span className="text-xs text-zinc-500">
+          Key of C major <span className="mx-1">·</span> {sequence.length}/{MAX_BARS} bars
+        </span>
+      </div>
+
+      <div className="mb-5 grid grid-cols-4 gap-2 sm:grid-cols-8">
+        {ALL_CHORDS.map((chord) => (
+          <button
+            key={chord.label}
+            type="button"
+            onClick={() => addChord(chord)}
+            className="group rounded-xl border border-zinc-300 px-1 py-3 text-center transition-all hover:-translate-y-0.5 hover:border-rose-400 hover:shadow-sm dark:border-zinc-700 dark:hover:border-rose-500"
+          >
+            <span className="block text-base font-semibold text-zinc-900 dark:text-zinc-100">{chord.label}</span>
+            <span className="mt-0.5 block text-[11px] font-medium text-zinc-500 group-hover:text-rose-500">
+              {chord.roman}
+            </span>
+            <span className="block text-[10px] leading-tight text-zinc-400">{chord.degreeName}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="mb-4">
+        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-400">
+          Tap chords in order to build a progression (they play as you add them)
+        </p>
+        {sequence.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-zinc-300 px-4 py-6 text-center text-sm text-zinc-400 dark:border-zinc-700">
+            No chords yet — tap above or load a preset below
+          </div>
+        ) : (
+          <div className="flex min-h-[3rem] flex-wrap items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/40">
+            {sequence.map((chord, i) => {
+              const playing = playingIndex === i;
+              const flashing = flashIndex === i;
+              return (
+                <span
+                  key={`${chord.label}-${i}`}
+                  className={`rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors ${
+                    playing
+                      ? "border-rose-500 bg-rose-500 text-white"
+                      : flashing
+                        ? "border-rose-300 bg-rose-100 text-rose-700 dark:border-rose-700 dark:bg-rose-900/40 dark:text-rose-300"
+                        : "border-zinc-300 bg-white text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                  }`}
+                >
+                  {chord.label}
+                </span>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="mb-5 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={handlePlay}
+          disabled={sequence.length === 0}
+          className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-300"
+        >
+          Play progression
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            stopPlayback();
+            setSequence((s) => s.slice(0, -1));
+          }}
+          disabled={sequence.length === 0}
+          className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+        >
+          Undo
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            stopPlayback();
+            setSequence([]);
+          }}
+          disabled={sequence.length === 0}
+          className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+        >
+          Clear
+        </button>
+        {sequence.length > 0 && (
+          <button
+            type="button"
+            onClick={askAboutProgression}
+            className="ml-auto rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-rose-500"
+          >
+            Ask Maestro about this
+          </button>
+        )}
+      </div>
+
+      <div>
+        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-400">Famous patterns to try</p>
+        <div className="flex flex-wrap gap-2">
+          {PROGRESSION_PRESETS.map((preset) => (
+            <button
+              key={preset.name}
+              type="button"
+              onClick={() => loadPreset(preset)}
+              title={preset.roman}
+              className="rounded-full border border-zinc-300 px-3 py-1.5 text-xs text-zinc-600 transition-colors hover:border-rose-400 hover:text-rose-600 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-rose-500 dark:hover:text-rose-400"
+            >
+              {preset.name} <span className="text-zinc-400">({preset.roman})</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
