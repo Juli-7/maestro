@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { C_KEY_CHORDS, C7_CHORD, PROGRESSION_PRESETS, type MappedChord, type ProgressionPreset } from "@/lib/theory";
+import { C_KEY_CHORDS, C7_CHORD, PROGRESSION_GROUPS, type MappedChord, type ProgressionPreset } from "@/lib/theory";
 import { ensureAudio, stopAll, playChord, playProgression, audioTimeNow } from "@/lib/audio";
 import { askTutor, onSandboxLoad } from "@/lib/tutor";
 
@@ -94,6 +94,18 @@ export default function ChordSandbox() {
     );
     stopPlayback();
     setSequence(chords);
+  }
+
+  function playPreset(preset: ProgressionPreset) {
+    loadPreset(preset);
+    ensureAudio();
+    playProgression(preset.midis);
+  }
+
+  function explainPreset(preset: ProgressionPreset) {
+    askTutor(
+      `I loaded the "${preset.name}" progression — ${preset.labels.join(" – ")} (${preset.roman}). Its mood is described as "${preset.mood}". Explain in beginner-friendly terms how this exact sequence creates that feeling: what "job" each chord does, which shared notes or movements pull us along, and where the tension resolves.`
+    );
   }
 
   function askAboutProgression() {
@@ -205,18 +217,54 @@ export default function ChordSandbox() {
       </div>
 
       <div>
-        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-400">Famous patterns to try</p>
-        <div className="flex flex-wrap gap-2">
-          {PROGRESSION_PRESETS.map((preset) => (
-            <button
-              key={preset.name}
-              type="button"
-              onClick={() => loadPreset(preset)}
-              title={preset.roman}
-              className="rounded-full border border-zinc-300 px-3 py-1.5 text-xs text-zinc-600 transition-colors hover:border-rose-400 hover:text-rose-600 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-rose-500 dark:hover:text-rose-400"
-            >
-              {preset.name} <span className="text-zinc-400">({preset.roman})</span>
-            </button>
+        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-400">
+          Sample progressions by mood <span className="normal-case text-zinc-300">· pick one, then ask Maestro why it feels that way</span>
+        </p>
+        <div className="space-y-4">
+          {PROGRESSION_GROUPS.map((group) => (
+            <div key={group.label}>
+              <p className="mb-1.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400">{group.label}</p>
+              <div className="grid gap-1.5 sm:grid-cols-2">
+                {group.presets.map((preset) => (
+                  <div
+                    key={preset.name}
+                    className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50/70 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-800/40"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => loadPreset(preset)}
+                      title={preset.description}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <span className="block truncate text-sm font-semibold text-zinc-800 hover:text-rose-600 dark:text-zinc-100 dark:hover:text-rose-400">
+                        {preset.name}
+                      </span>
+                      <span className="block truncate text-[11px] text-zinc-500">
+                        {preset.roman} · {preset.mood}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => playPreset(preset)}
+                      aria-label={`Play ${preset.name}`}
+                      title="Load and play"
+                      className="shrink-0 rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-white dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-900"
+                    >
+                      Play
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => explainPreset(preset)}
+                      aria-label={`Explain ${preset.name}`}
+                      title="Ask Maestro to explain the mood"
+                      className="shrink-0 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400 dark:hover:bg-rose-950"
+                    >
+                      Explain
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       </div>

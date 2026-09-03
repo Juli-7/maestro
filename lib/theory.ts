@@ -114,6 +114,9 @@ export const C7_CHORD: MappedChord = {
 
 export interface ProgressionPreset {
   name: string;
+  group: string;
+  mood: string;
+  description: string;
   roman: string;
   labels: string[];
   midis: number[][];
@@ -128,38 +131,197 @@ function midisForLabels(labels: string[]): number[][] {
   });
 }
 
+function preset(def: {
+  name: string;
+  group: string;
+  mood: string;
+  description: string;
+  roman: string;
+  labels: string[];
+}): ProgressionPreset {
+  return { ...def, midis: midisForLabels(def.labels) };
+}
+
 export const PROGRESSION_PRESETS: ProgressionPreset[] = [
-  {
+  // Upbeat & bright
+  preset({
     name: "The pop classic",
+    group: "Upbeat & bright",
+    mood: "Confident, familiar",
+    description: "The most-used progression in pop music. Constant motion, always returns home.",
     roman: "I – V – vi – IV",
     labels: ["C", "G", "Am", "F"],
-    midis: midisForLabels(["C", "G", "Am", "F"]),
-  },
-  {
-    name: "Emotional pivot",
-    roman: "vi – IV – I – V",
-    labels: ["Am", "F", "C", "G"],
-    midis: midisForLabels(["Am", "F", "C", "G"]),
-  },
-  {
-    name: "50s doo-wop",
-    roman: "I – vi – IV – V",
-    labels: ["C", "Am", "F", "G"],
-    midis: midisForLabels(["C", "Am", "F", "G"]),
-  },
-  {
-    name: "Jazz turn",
-    roman: "ii – V – I",
-    labels: ["Dm", "G7", "C"],
-    midis: midisForLabels(["Dm", "G7", "C"]),
-  },
-  {
+  }),
+  preset({
+    name: "Video game hero",
+    group: "Upbeat & bright",
+    mood: "Playful, determined",
+    description: "Steps up from home to the dominant area — bright and quest-like.",
+    roman: "I – V – IV",
+    labels: ["C", "G", "F"],
+  }),
+  preset({
     name: "Singer-songwriter",
+    group: "Upbeat & bright",
+    mood: "Grounded, open",
+    description: "Keeps landing back on I and IV — simple, honest, strummy.",
     roman: "I – IV – V – IV",
     labels: ["C", "F", "G", "F"],
-    midis: midisForLabels(["C", "F", "G", "F"]),
-  },
+  }),
+  // Warm & hopeful
+  preset({
+    name: "Golden hour",
+    group: "Warm & hopeful",
+    mood: "Soft optimism",
+    description: "Starts on IV and slowly floats back to I — warm and glowing.",
+    roman: "IV – I – vi – V",
+    labels: ["F", "C", "Am", "G"],
+  }),
+  preset({
+    name: "Lullaby",
+    group: "Warm & hopeful",
+    mood: "Tender, calm",
+    description: "Almost all home chords with one gentle F — rocking-chair simple.",
+    roman: "I – V – I – IV",
+    labels: ["C", "G", "C", "F"],
+  }),
+  preset({
+    name: "Fresh start",
+    group: "Warm & hopeful",
+    mood: "Bright, forward-moving",
+    description: "Uses the tender iii chord to step upward into the bright IV — a gentle sunrise.",
+    roman: "I – iii – IV – V",
+    labels: ["C", "Em", "F", "G"],
+  }),
+  // Melancholy & wistful
+  preset({
+    name: "Emotional pivot",
+    group: "Melancholy & wistful",
+    mood: "Introspective, aching",
+    description: "Starts in the relative minor and only reveals major colors later.",
+    roman: "vi – IV – I – V",
+    labels: ["Am", "F", "C", "G"],
+  }),
+  preset({
+    name: "Melancholy morning",
+    group: "Melancholy & wistful",
+    mood: "Quietly sad",
+    description: "Wanders through the sad side of C major without ever landing home.",
+    roman: "vi – iii – IV – I",
+    labels: ["Am", "Em", "F", "C"],
+  }),
+  preset({
+    name: "Rainy day",
+    group: "Melancholy & wistful",
+    mood: "Sad but resolving",
+    description: "The classic mournful ii–V–I shape, dressed in minor colors first.",
+    roman: "vi – ii – V – I",
+    labels: ["Am", "Dm", "G", "C"],
+  }),
+  preset({
+    name: "Tearjerker",
+    group: "Melancholy & wistful",
+    mood: "Nostalgic, emotional",
+    description: "Takes the pop classic but swaps F for Em — softer, more bittersweet.",
+    roman: "I – V – vi – iii",
+    labels: ["C", "G", "Am", "Em"],
+  }),
+  // Dreamy & spacious
+  preset({
+    name: "50s doo-wop",
+    group: "Dreamy & spacious",
+    mood: "Nostalgic, dreamy",
+    description: "The oldies ballad — every chord feels like a slow sway.",
+    roman: "I – vi – IV – V",
+    labels: ["C", "Am", "F", "G"],
+  }),
+  preset({
+    name: "Midnight drive",
+    group: "Dreamy & spacious",
+    mood: "Late-night, spacious",
+    description: "Minor colors with a dominant 7th for a jazzy, window-down feel.",
+    roman: "I – vi – V7 – IV",
+    labels: ["C", "Am", "G7", "F"],
+  }),
+  preset({
+    name: "Clouds drifting",
+    group: "Dreamy & spacious",
+    mood: "Floating, epic",
+    description: "Walks down from Am to F over two bars — cinematic and airy.",
+    roman: "vi – V – IV – I",
+    labels: ["Am", "G", "F", "C"],
+  }),
+  preset({
+    name: "Floating above",
+    group: "Dreamy & spacious",
+    mood: "Weightless",
+    description: "Slow triads that never rush — hold each chord and let it ring.",
+    roman: "I – IV – vi – V",
+    labels: ["C", "F", "Am", "G"],
+  }),
+  // Tense & dramatic
+  preset({
+    name: "Epic fall",
+    group: "Tense & dramatic",
+    mood: "Dramatic, descending",
+    description: "The root line steps down C to B to A — an emotional staircase.",
+    roman: "I – vii° – vi – IV",
+    labels: ["C", "B°", "Am", "F"],
+  }),
+  preset({
+    name: "Suspense",
+    group: "Tense & dramatic",
+    mood: "Uneasy, expectant",
+    description: "The diminished chord rubs against everything — soundtrack tension.",
+    roman: "vi – vii° – ii – I",
+    labels: ["Am", "B°", "Dm", "C"],
+  }),
+  preset({
+    name: "Villain approaches",
+    group: "Tense & dramatic",
+    mood: "Spooky, ominous",
+    description: "A classical-sounding minor crawl that keeps refusing to resolve.",
+    roman: "ii – vii° – I – ii",
+    labels: ["Dm", "B°", "C", "Dm"],
+  }),
+  // Soul, gospel & jazz
+  preset({
+    name: "Soul train",
+    group: "Soul, gospel & jazz",
+    mood: "Soulful, hopeful",
+    description: "The gospel turnaround — lifts you up and leaves you believing.",
+    roman: "vi – IV – V7 – I",
+    labels: ["Am", "F", "G7", "C"],
+  }),
+  preset({
+    name: "Jazz turn",
+    group: "Soul, gospel & jazz",
+    mood: "Smooth, sophisticated",
+    description: "The essential ii–V–I: tension, more tension, then sweet release.",
+    roman: "ii – V7 – I",
+    labels: ["Dm", "G7", "C"],
+  }),
+  preset({
+    name: "Barbershop",
+    group: "Soul, gospel & jazz",
+    mood: "Old-timey, warm",
+    description: "A 7th chord leaning into resolution, the way old quartets do.",
+    roman: "I – IV – I – V7 – I",
+    labels: ["C", "F", "C", "G7", "C"],
+  }),
 ];
+
+export const PROGRESSION_GROUPS: Array<{ label: string; presets: ProgressionPreset[] }> = [
+  "Upbeat & bright",
+  "Warm & hopeful",
+  "Melancholy & wistful",
+  "Dreamy & spacious",
+  "Tense & dramatic",
+  "Soul, gospel & jazz",
+].map((label) => ({
+  label,
+  presets: PROGRESSION_PRESETS.filter((p) => p.group === label),
+}));
 
 const ALL_PALETTE: MappedChord[] = [...C_KEY_CHORDS, C7_CHORD];
 
