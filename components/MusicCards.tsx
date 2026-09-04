@@ -5,7 +5,7 @@ import { chordByLabel, noteNameToMidi } from "@/lib/theory";
 import { playProgression, playMelody } from "@/lib/audio";
 import { findSavedByNotes, saveMelody, removeMelody } from "@/lib/savedMelodies";
 import MusicNotation from "@/components/MusicNotation";
-import type { ProgressionPayload, MelodyPayload, MelodyNote } from "@/lib/reply";
+import type { ProgressionPayload, MelodyPayload, MelodyNote, PlaylistPayload } from "@/lib/reply";
 
 const BEAT_LABEL: Record<number, string> = { 0.5: "½", 1: "1", 2: "2", 4: "4" };
 
@@ -13,6 +13,76 @@ function toPlayable(notes: MelodyNote[]): Array<{ midi: number; beats: number }>
   return notes
     .map((n) => ({ midi: noteNameToMidi(n.name), beats: n.beats }))
     .filter((n): n is { midi: number; beats: number } => n.midi !== null && n.midi >= 48 && n.midi <= 96);
+}
+
+export function PlaylistCard({
+  payload,
+  onAskSong,
+}: {
+  payload: PlaylistPayload;
+  onAskSong?: (title: string, artist?: string) => void;
+}) {
+  const levels = [1, 2, 3, 4, 5] as const;
+  const grouped = levels
+    .map((level) => ({ level, songs: payload.songs.filter((s) => s.difficulty === level) }))
+    .filter((g) => g.songs.length > 0);
+
+  return (
+    <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-3 dark:border-teal-900 dark:bg-teal-950/40">
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-400">
+        Your song ladder · {payload.songs.length} songs, easy to hard
+      </p>
+      <div className="space-y-3">
+        {grouped.map((group) => (
+          <div key={group.level}>
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-teal-600 dark:text-teal-300">
+              Tier {group.level}
+              <span className="ml-1 font-normal text-teal-500/70 dark:text-teal-300/60">
+                {"★".repeat(group.level)}{"☆".repeat(5 - group.level)}
+              </span>
+            </p>
+            <div className="space-y-1.5">
+              {group.songs.map((song) => (
+                <div
+                  key={song.title}
+                  className="rounded-lg border border-teal-200/70 bg-white px-3 py-2 dark:border-teal-900 dark:bg-zinc-900"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
+                      {song.title}
+                      {song.artist ? <span className="font-normal text-zinc-400"> · {song.artist}</span> : null}
+                    </p>
+                    {onAskSong && (
+                      <button
+                        type="button"
+                        onClick={() => onAskSong(song.title, song.artist)}
+                        className="shrink-0 rounded-md border border-teal-300 px-2 py-0.5 text-[11px] font-medium text-teal-700 transition-colors hover:bg-teal-100 dark:border-teal-800 dark:text-teal-300 dark:hover:bg-teal-950"
+                      >
+                        Study this one
+                      </button>
+                    )}
+                  </div>
+                  {song.why && <p className="mt-0.5 text-xs leading-5 text-zinc-600 dark:text-zinc-300">{song.why}</p>}
+                  {song.concepts.length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {song.concepts.map((c) => (
+                        <span
+                          key={c}
+                          className="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-medium text-teal-800 dark:bg-teal-900/60 dark:text-teal-200"
+                        >
+                          {c}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function ProgressionCard({

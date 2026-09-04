@@ -12,7 +12,7 @@ interface TutorRequest {
   lesson?: string;
   message?: string;
   history?: ChatMessage[];
-  feature?: "general" | "studio" | "assignment" | "report";
+  feature?: "general" | "studio" | "assignment" | "report" | "curriculum";
   chords?: string[];
   lyrics?: string;
   profileText?: string;
@@ -98,6 +98,28 @@ function studioPrompt(chords: string[], lyrics: string): string {
     .join("\n");
 }
 
+const PLAYLIST_INSTRUCTIONS = `Song ladder output (important):
+- The student listed songs they like and wants them arranged as a learning path from easiest to hardest music theory.
+- END your reply with a fenced JSON block:
+\`\`\`json
+{"kind": "playlist", "songs": [{"title": "...", "artist": "...", "difficulty": 1, "concepts": ["chord I and IV", "4/4 rhythm"], "why": "one sentence of reasoning"}]}
+\`\`\`
+- Include every song from the student's list that you are confident analyzing. If a song is obscure or you are unsure of its harmony, leave it out and say so in the prose before the JSON.
+- Sort the JSON array from easiest (difficulty 1) to hardest (difficulty 5). difficulty tiers: 1 = two or three simple major/minor chords, 2 = the classic I–V–vi–IV style majors and simple minors, 3 = relative-minor feel, ii or V7 usage, 4 = borrowed/modal chords, extended 7ths, key changes, 5 = advanced jazz/prog/classical harmony or ambiguous tonality.
+- "concepts": 1-4 short terms naming the actual theory in the song (e.g. "I–V–vi–IV", "minor key feel", "V7 tension", "ii–V–I"). "why": a one-sentence beginner-friendly reason this song teaches that concept well.
+- Keep prose under ~180 words: explain the learning path idea (what each tier teaches) and note any songs you excluded. JSON last, nothing after it.`;
+
+function curriculumPrompt(): string {
+  return [
+    "You are Maestro, a music theory coach. The student listed songs they like and wants them arranged as an ordered learning path from easiest to hardest theory, so they can learn the underlying concepts step by step in the C-major/roman-numeral style this course teaches.",
+    "Map each song's harmony, form and rhythm to beginner concepts (chords, degrees, keys, common progressions, tension and resolution). The student is a beginner/hobbyist — the value is in clear, achievable steps, not exhaustive analysis.",
+    RULES,
+    PLAYLIST_INSTRUCTIONS,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 export async function POST(req: Request) {
   let body: TutorRequest;
   try {
@@ -108,8 +130,11 @@ export async function POST(req: Request) {
 
   const slug = typeof body.lesson === "string" ? body.lesson.trim() : "";
   const message = typeof body.message === "string" ? body.message.trim().slice(0, 2000) : "";
-  const feature: "general" | "studio" | "assignment" | "report" =
-    body.feature === "studio" || body.feature === "assignment" || body.feature === "report"
+  const feature: "general" | "studio" | "assignment" | "report" | "curriculum" =
+    body.feature === "studio" ||
+    body.feature === "assignment" ||
+    body.feature === "report" ||
+    body.feature === "curriculum"
       ? body.feature
       : "general";
   const history: ChatMessage[] = Array.isArray(body.history)
@@ -150,6 +175,8 @@ export async function POST(req: Request) {
   let system: string;
   if (feature === "studio") {
     system = studioPrompt(validChords, lyrics);
+  } else if (feature === "curriculum") {
+    system = curriculumPrompt();
   } else if (feature === "assignment") {
     system = [
       "You are Maestro, a songwriting coach. The student asked for their personalized \"song of the week\" challenge.",

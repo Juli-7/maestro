@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { C_KEY_CHORDS, C7_CHORD, chordByLabel, noteNameToMidi } from "@/lib/theory";
 import { playProgression, playMelody, stopAll } from "@/lib/audio";
 import { parseStructuredReply } from "@/lib/reply";
-import { ProgressionCard, MelodyCard } from "@/components/MusicCards";
+import { ProgressionCard, MelodyCard, PlaylistCard } from "@/components/MusicCards";
 import MusicNotation from "@/components/MusicNotation";
 import {
   melodiesSubscribe,
@@ -53,6 +53,7 @@ export default function SongStudio() {
   const assignmentsCreated = memory.filter((e) => e.type === "assignment" && e.kind === "created").length;
   const assignmentsDone = memory.filter((e) => e.type === "assignment" && e.kind === "done").length;
   const [songInput, setSongInput] = useState("");
+  const [songList, setSongList] = useState("");
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
@@ -82,7 +83,7 @@ export default function SongStudio() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
   }, [messages, draft, busy]);
 
-  async function send(text: string, feature: "studio" | "assignment" = "studio") {
+  async function send(text: string, feature: "studio" | "assignment" | "curriculum" = "studio") {
     const trimmed = text.trim();
     if (!trimmed || busy) return;
     const history = messages.slice(-10);
@@ -184,6 +185,27 @@ export default function SongStudio() {
     setSongInput("");
     void send(
       `Analyze "${title}" as a learning exercise for a beginner: what key/form/harmonic moves does it use, mapped to the C-major roman-numeral ideas I'm learning (I – V – vi – IV etc.), and which of my course concepts appear in it. Do not reproduce any lyrics — describe structure and technique only.`,
+      "studio"
+    );
+  }
+
+  function buildSongLadder() {
+    const lines = songList
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length === 0) return;
+    void send(
+      `Here are songs I love and want to learn music theory from:\n${lines.join(
+        "\n"
+      )}\n\nArrange them as a learning ladder from easiest to hardest theory, using your five difficulty tiers. Return the ordered playlist in your JSON block so it renders as a card.`,
+      "curriculum"
+    );
+  }
+
+  function askSongDeepDive(title: string, artist?: string) {
+    void send(
+      `Deep-dive "${title}"${artist ? ` by ${artist}` : ""} as a study exercise: which course concepts does it teach, what should I listen for first, and what is the one barrier I should expect? Keep it structure-only — never reproduce lyrics.`,
       "studio"
     );
   }
@@ -354,6 +376,31 @@ export default function SongStudio() {
               Maestro maps its form and harmony to the roman numerals you know — structure, never lyrics.
             </p>
           </div>
+
+          <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-3 dark:border-teal-900 dark:bg-teal-950/30">
+            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-teal-600 dark:text-teal-400">
+              Song ladder
+            </p>
+            <p className="mb-2 text-xs leading-5 text-zinc-600 dark:text-zinc-300">
+              List songs you like (one per line). Maestro orders them from easiest to hardest theory and shows what
+              each one teaches.
+            </p>
+            <textarea
+              value={songList}
+              onChange={(e) => setSongList(e.target.value)}
+              rows={4}
+              placeholder={"Someone Like You — Adele\nHappy — Pharrell\nBohemian Rhapsody — Queen"}
+              className="w-full resize-y rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-teal-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+            />
+            <button
+              type="button"
+              disabled={busy || songList.trim().length === 0}
+              onClick={buildSongLadder}
+              className="mt-2 rounded-lg bg-teal-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-teal-500 disabled:opacity-40"
+            >
+              Arrange easy → hard
+            </button>
+          </div>
         </div>
 
         <div
@@ -397,6 +444,11 @@ export default function SongStudio() {
                   {parsed.payload?.kind === "melody" && (
                     <div className="mr-auto max-w-[92%]">
                       <MelodyCard payload={parsed.payload} />
+                    </div>
+                  )}
+                  {parsed.payload?.kind === "playlist" && (
+                    <div className="mr-auto max-w-[92%]">
+                      <PlaylistCard payload={parsed.payload} onAskSong={askSongDeepDive} />
                     </div>
                   )}
                 </div>

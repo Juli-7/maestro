@@ -5,6 +5,19 @@ export interface ProgressionPayload {
   chords: string[];
 }
 
+export interface PlaylistSong {
+  title: string;
+  artist?: string;
+  difficulty: number;
+  concepts: string[];
+  why: string;
+}
+
+export interface PlaylistPayload {
+  kind: "playlist";
+  songs: PlaylistSong[];
+}
+
 export interface MelodyNote {
   name: string;
   beats: number;
@@ -15,7 +28,7 @@ export interface MelodyPayload {
   notes: MelodyNote[];
 }
 
-export type MusicPayload = ProgressionPayload | MelodyPayload;
+export type MusicPayload = ProgressionPayload | MelodyPayload | PlaylistPayload;
 
 export interface ParsedReply {
   text: string;
@@ -80,6 +93,30 @@ function parsePayload(raw: string): MusicPayload | null {
       if (notes.length >= 32 || totalBeats > 64) break;
     }
     if (notes.length >= 2) return { kind: "melody", notes };
+    return null;
+  }
+
+  if (obj.kind === "playlist" && Array.isArray(obj.songs)) {
+    const songs: PlaylistSong[] = [];
+    for (const entry of obj.songs as unknown[]) {
+      if (typeof entry !== "object" || entry === null) continue;
+      const s = entry as Record<string, unknown>;
+      if (typeof s.title !== "string" || s.title.trim().length === 0) continue;
+      const difficulty = s.difficulty;
+      if (typeof difficulty !== "number" || difficulty < 1 || difficulty > 5) continue;
+      const concepts = Array.isArray(s.concepts)
+        ? s.concepts.filter((c): c is string => typeof c === "string").map((c) => c.slice(0, 40)).slice(0, 6)
+        : [];
+      songs.push({
+        title: s.title.trim().slice(0, 80),
+        artist: typeof s.artist === "string" && s.artist.trim().length > 0 ? s.artist.trim().slice(0, 60) : undefined,
+        difficulty: Math.round(difficulty),
+        concepts,
+        why: typeof s.why === "string" ? s.why.slice(0, 200) : "",
+      });
+      if (songs.length >= 40) break;
+    }
+    if (songs.length >= 2) return { kind: "playlist", songs };
     return null;
   }
 
