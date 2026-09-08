@@ -2,8 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 import { setComplete, progressSubscribe, progressSnapshot, progressServerSnapshot } from "@/lib/progress";
+import { useLocale } from "@/lib/locale";
 
 export default function LessonProgressButton({ slug }: { slug: string }) {
+  const { t } = useLocale();
   const completed = useSyncExternalStore(progressSubscribe, progressSnapshot, progressServerSnapshot);
   const done = completed.includes(slug);
 
@@ -28,7 +30,7 @@ export default function LessonProgressButton({ slug }: { slug: string }) {
           </svg>
         )}
       </span>
-      {done ? "Completed" : "Mark lesson complete"}
+      {done ? t("lessonCompleted") : t("lessonComplete")}
     </button>
   );
 }

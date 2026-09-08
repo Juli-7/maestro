@@ -78,9 +78,11 @@ export function memoryServerSnapshot(): MemoryEvent[] {
 
 const EMPTY_INTERVALS: Array<{ key: string; correct: number; total: number }> = [];
 
-export function intervalMastery(): Array<{ key: string; correct: number; total: number }> {
+export function aggregateIntervalMastery(
+  events: MemoryEvent[]
+): Array<{ key: string; correct: number; total: number }> {
   const aggregate = new Map<string, { correct: number; total: number }>();
-  for (const event of snapshot()) {
+  for (const event of events) {
     if (event.type !== "drill") continue;
     for (const entry of event.intervals) {
       const agg = aggregate.get(entry.key) ?? { correct: 0, total: 0 };
@@ -90,8 +92,14 @@ export function intervalMastery(): Array<{ key: string; correct: number; total: 
     }
   }
   const list = Array.from(aggregate.entries()).map(([key, v]) => ({ key, ...v }));
-  list.sort((a, b) => (b.total - a.total) || (b.correct / Math.max(b.total, 1) - a.correct / Math.max(a.total, 1)));
+  list.sort(
+    (a, b) => b.total - a.total || b.correct / Math.max(b.total, 1) - a.correct / Math.max(a.total, 1)
+  );
   return list.length > 0 ? list : EMPTY_INTERVALS;
+}
+
+export function intervalMastery(): Array<{ key: string; correct: number; total: number }> {
+  return aggregateIntervalMastery(snapshot());
 }
 
 export function memorySummaryText(): string {

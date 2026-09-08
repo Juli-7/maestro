@@ -17,6 +17,7 @@ interface TutorRequest {
   lyrics?: string;
   profileText?: string;
   memoryText?: string;
+  locale?: string;
 }
 
 function streamText(text: string): Response {
@@ -165,6 +166,7 @@ export async function POST(req: Request) {
   const lyrics = typeof body.lyrics === "string" ? body.lyrics.slice(0, 2000) : "";
   const profileText = typeof body.profileText === "string" ? body.profileText.trim().slice(0, 700) : "";
   const memoryText = typeof body.memoryText === "string" ? body.memoryText.trim().slice(0, 1000) : "";
+  const locale = body.locale === "zh" ? "zh" : "en";
   const personalization =
     profileText.length > 0 || memoryText.length > 0
       ? `\n--- Learner context ---\n${profileText.length > 0 ? profileText + "\n" : ""}${
@@ -212,6 +214,9 @@ export async function POST(req: Request) {
     }
   }
   system += personalization;
+  if (locale === "zh") {
+    system += `\nIMPORTANT: The student uses the Chinese interface. You MUST reply in Simplified Chinese (简体中文), including any JSON payload strings (note names like C4 and chord symbols stay in latin notation).`;
+  }
 
   const apiKey = process.env.TUTOR_API_KEY;
   const baseUrl = (process.env.TUTOR_BASE_URL ?? "https://api.deepseek.com").replace(/\/+$/, "");

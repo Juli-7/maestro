@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import Piano from "@/components/Piano";
-import { INTERVALS, DEFAULT_DRILL_SELECTION, intervalBySemis, type IntervalInfo } from "@/lib/theory";
+import { INTERVALS, DEFAULT_DRILL_SELECTION, type IntervalInfo } from "@/lib/theory";
 import { ensureAudio, playMelodicPair, playHarmonicPair, stopAll } from "@/lib/audio";
 import { askTutor } from "@/lib/tutor";
 import { addMemoryEvent } from "@/lib/memory";
+import { useLocale } from "@/lib/locale";
+import { intervalName } from "@/lib/i18n";
 
 const DRILL_INTERVALS = INTERVALS.filter((i) => i.semis > 0);
 const SESSION_SIZE = 10;
@@ -34,6 +36,7 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 export default function IntervalDrill() {
+  const { t, locale } = useLocale();
   const [pool, setPool] = useState<string[]>(DEFAULT_DRILL_SELECTION);
   const [mode, setMode] = useState<Mode>("melodic");
   const [question, setQuestion] = useState<Question>(() =>
@@ -52,6 +55,10 @@ export default function IntervalDrill() {
   const timeoutRef = useRef<number | null>(null);
 
   const enabledPool = DRILL_INTERVALS.filter((i) => pool.includes(i.key));
+
+  function displayName(info: IntervalInfo): string {
+    return intervalName(locale, info.key, info.name);
+  }
 
   function nextQuestion() {
     if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
@@ -73,9 +80,7 @@ export default function IntervalDrill() {
     setBest(0);
     setIntervalStats({});
     setQuestion(randomQuestion(enabledPool, mode));
-    setOptions(
-      shuffle(DRILL_INTERVALS.filter((i) => pool.includes(i.key))).slice(0, 4)
-    );
+    setOptions(shuffle(DRILL_INTERVALS.filter((i) => pool.includes(i.key))).slice(0, 4));
     setAnswered(false);
     setCorrectKey(null);
     setPickedKey(null);
@@ -89,10 +94,13 @@ export default function IntervalDrill() {
       playHarmonicPair(question.rootMidi, question.rootMidi + question.interval.semis);
     }
   }, [question, started]);
-  useEffect(() => () => {
-    if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
-    stopAll();
-  }, []);
+  useEffect(
+    () => () => {
+      if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
+      stopAll();
+    },
+    []
+  );
 
   function choose(key: string) {
     if (answered) return;
@@ -123,11 +131,7 @@ export default function IntervalDrill() {
         mode,
         right: right + (wasRight ? 1 : 0),
         total: SESSION_SIZE,
-        intervals: Object.entries(nextStats).map(([key, s]) => ({
-          key,
-          correct: s.correct,
-          total: s.total,
-        })),
+        intervals: Object.entries(nextStats).map(([key, s]) => ({ key, correct: s.correct, total: s.total })),
       });
     }
     timeoutRef.current = window.setTimeout(() => {
@@ -152,10 +156,28 @@ export default function IntervalDrill() {
   const questionMidis =
     question && started && !answered ? [question.rootMidi, question.rootMidi + question.interval.semis] : [];
 
+  function askPlan() {
+    const lines = Object.entries(intervalStats)
+      .map(([key, s]) => {
+        const info = DRILL_INTERVALS.find((i) => i.key === key);
+        return `${info ? `${displayName(info)} (${key})` : key}: ${s.correct}/${s.total} ${locale === "zh" ? "答对" : "correct"}`;
+      })
+      .join(locale === "zh" ? "；" : "; ");
+    if (locale === "zh") {
+      askTutor(
+        `我刚完成一轮音程练耳，共 ${right}/${total} 答对。各音程结果：${lines}。请给我一个简短具体的练习计划：下一步重点练哪些音程、关掉哪些，以及最弱音程的听辨策略。`
+      );
+    } else {
+      askTutor(
+        `I just finished an interval ear-training session and got ${right}/${total} correct. Results per interval — ${lines}. Please build me a short, concrete practice plan: which intervals should I focus on next, which ones should I switch off, and what listening strategy should I use for my weakest ones?`
+      );
+    }
+  }
+
   return (
     <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Interval Trainer</h3>
+        <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">{t("drillTitle")}</h3>
         <div className="flex gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800">
           {(["melodic", "harmonic"] as Mode[]).map((m) => (
             <button
@@ -168,7 +190,7 @@ export default function IntervalDrill() {
                   : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
               }`}
             >
-              {m}
+              {m === "melodic" ? t("drillMelodic") : t("drillHarmonic")}
             </button>
           ))}
         </div>
@@ -186,7 +208,7 @@ export default function IntervalDrill() {
               key={i.key}
               type="button"
               onClick={() => togglePool(i.key)}
-              title={i.name}
+              title={displayName(i)}
               className={`rounded-full border px-3 py-1 text-xs transition-colors ${
                 on
                   ? "border-sky-600 bg-sky-600 text-white"
@@ -205,8 +227,7 @@ export default function IntervalDrill() {
             <>
               <div className="w-full rounded-xl bg-zinc-50 p-4 text-left dark:bg-zinc-800/40">
                 <p className="text-sm text-zinc-600 dark:text-zinc-300">
-                  Last session: <span className="font-semibold text-zinc-900 dark:text-zinc-100">{right}/{total}</span>{" "}
-                  correct ({correctRatio}%), best streak {best}
+                  {t("drillLastSession", { r: right, t: total, p: correctRatio, b: best })}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {Object.entries(intervalStats).map(([key, s]) => {
@@ -222,7 +243,7 @@ export default function IntervalDrill() {
                       <span
                         key={key}
                         className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${color}`}
-                        title={info?.name}
+                        title={info ? displayName(info) : key}
                       >
                         {key} {s.correct}/{s.total}
                       </span>
@@ -232,20 +253,10 @@ export default function IntervalDrill() {
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  const lines = Object.entries(intervalStats)
-                    .map(([key, s]) => {
-                      const info = DRILL_INTERVALS.find((i) => i.key === key);
-                      return `${info ? `${info.name} (${key})` : key}: ${s.correct}/${s.total} correct`;
-                    })
-                    .join("; ");
-                  askTutor(
-                    `I just finished an interval ear-training session and got ${right}/${total} correct. Results per interval — ${lines}. Please build me a short, concrete practice plan: which intervals should I focus on next, which ones should I switch off, and what listening strategy should I use for my weakest ones?`
-                  );
-                }}
+                onClick={askPlan}
                 className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-indigo-500"
               >
-                Get a practice plan from Maestro
+                {t("drillPlanBtn")}
               </button>
             </>
           ) : null}
@@ -254,20 +265,17 @@ export default function IntervalDrill() {
             onClick={start}
             className="rounded-xl bg-sky-600 px-6 py-3 font-medium text-white shadow-sm transition-colors hover:bg-sky-500"
           >
-            Start {SESSION_SIZE}-question session
+            {t("drillStart", { n: SESSION_SIZE })}
           </button>
-          <p className="max-w-sm text-xs text-zinc-500">
-            Tap the interval pills to focus on the ones you struggle with. Make sure your sound is on.
-          </p>
+          <p className="max-w-sm text-xs text-zinc-500">{t("drillHint")}</p>
         </div>
       ) : (
         <div>
           <div className="mb-2 flex items-center justify-between text-xs text-zinc-500">
+            <span>{t("drillQuestion", { a: position, b: SESSION_SIZE })}</span>
             <span>
-              Question {position} / {SESSION_SIZE}
-            </span>
-            <span>
-              Streak: {streak} <span className="text-zinc-300">|</span> Best: {best}
+              {t("drillStreak", { n: streak })} <span className="text-zinc-300">|</span>{" "}
+              {t("drillBest", { n: best })}
             </span>
           </div>
           <div className="mb-5 h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
@@ -278,16 +286,9 @@ export default function IntervalDrill() {
           </div>
 
           <div className="mb-4 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                {question.mode === "melodic" ? "Two notes in sequence" : "Two notes at once"} — what interval is it?
-              </p>
-              <p className="mt-1 flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-300">
-                <span>
-                  {question.rootMidi === 60 ? "from C4" : "from a random note"}
-                </span>
-              </p>
-            </div>
+            <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+              {question.mode === "melodic" ? t("drillSeqPrompt") : t("drillSimPrompt")}
+            </p>
             <button
               type="button"
               onClick={() => {
@@ -299,7 +300,7 @@ export default function IntervalDrill() {
               }}
               className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
-              Play again
+              {t("drillPlayAgain")}
             </button>
           </div>
 
@@ -320,7 +321,7 @@ export default function IntervalDrill() {
                   onClick={() => choose(opt.key)}
                   className={`rounded-xl border px-3 py-3 text-sm font-medium transition-colors disabled:cursor-default ${tone}`}
                 >
-                  {opt.key} <span className="block text-xs font-normal text-zinc-500">{opt.name}</span>
+                  {opt.key} <span className="block text-xs font-normal text-zinc-500">{displayName(opt)}</span>
                 </button>
               );
             })}
@@ -335,35 +336,17 @@ export default function IntervalDrill() {
               }`}
             >
               {pickedKey === correctKey
-                ? `Correct! ${intervalBySemis(question.interval.semis).name} = ${question.interval.semis} half step${
-                    question.interval.semis === 1 ? "" : "s"
-                  }.`
-                : `Not quite — that was a ${question.interval.name} (${question.interval.semis} half step${
-                    question.interval.semis === 1 ? "" : "s"
-                  }).`}
+                ? t("drillCorrect", {
+                    name: displayName(question.interval),
+                    n: question.interval.semis,
+                    s: question.interval.semis === 1 ? "" : "s",
+                  })
+                : t("drillWrong", {
+                    name: displayName(question.interval),
+                    n: question.interval.semis,
+                    s: question.interval.semis === 1 ? "" : "s",
+                  })}
             </p>
-          )}
-
-          {position > SESSION_SIZE && (
-            <div className="mt-6 rounded-xl bg-zinc-50 p-6 text-center dark:bg-zinc-800/50">
-              <p className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-                Session done — {right}/{SESSION_SIZE} correct
-              </p>
-              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-                {right >= 9
-                  ? "Outstanding! Your ear is getting sharp."
-                  : right >= 7
-                    ? "Great progress. Narrow your pills and go again."
-                    : "Keep at it — repeat the ones you missed until they click."}
-              </p>
-              <button
-                type="button"
-                onClick={start}
-                className="mt-4 rounded-xl bg-sky-600 px-6 py-2.5 font-medium text-white hover:bg-sky-500"
-              >
-                Practice again
-              </button>
-            </div>
           )}
         </div>
       )}

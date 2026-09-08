@@ -8,6 +8,8 @@ import { ProgressionCard, MelodyCard } from "@/components/MusicCards";
 import { profileSnapshot, profileSummaryText } from "@/lib/profile";
 import { memorySummaryText } from "@/lib/memory";
 
+import { useLocale } from "@/lib/locale";
+
 interface Message {
   role: "user" | "assistant";
   content: string;
@@ -18,6 +20,7 @@ interface TutorPanelProps {
 }
 
 export default function MaestroTutor({ meta }: TutorPanelProps) {
+  const { t, locale } = useLocale();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -56,12 +59,14 @@ export default function MaestroTutor({ meta }: TutorPanelProps) {
           lesson: meta.slug,
           message: trimmed,
           history,
+          locale,
           profileText: profileSummaryText(profileSnapshot()),
           memoryText: memorySummaryText(),
         }),
       });
       if (!res.ok || !res.body) {
-        let detail = `Request failed (${res.status})`;
+        let detail =
+          locale === "zh" ? `请求失败（${res.status}）` : `Request failed (${res.status})`;
         try {
           const data = (await res.json()) as { error?: string };
           if (data.error) detail = data.error;
@@ -90,13 +95,20 @@ export default function MaestroTutor({ meta }: TutorPanelProps) {
       }
       if (buffer.trim().length > 0) final += buffer;
       if (final.length === 0) {
-        final = "(Maestro returned an empty answer — try again.)";
+        final = locale === "zh" ? "（Maestro 返回了空答案——请再试一次。）" : "(Maestro returned an empty answer — try again.)";
       }
       setMessages((m) => [...m, { role: "assistant", content: final }]);
       setDraft("");
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Network error";
-      setMessages((m) => [...m, { role: "assistant", content: `Something went wrong: ${msg}` }]);
+      setMessages((m) => [
+        ...m,
+        {
+          role: "assistant",
+          content:
+            locale === "zh" ? `出错了：${msg}` : `Something went wrong: ${msg}`,
+        },
+      ]);
     } finally {
       setBusy(false);
     }
@@ -110,7 +122,7 @@ export default function MaestroTutor({ meta }: TutorPanelProps) {
           onClick={() => setOpen(true)}
           className="fixed bottom-4 right-4 z-40 rounded-full bg-indigo-600 px-5 py-3 text-sm font-medium text-white shadow-lg shadow-indigo-600/25 transition-all hover:-translate-y-0.5 hover:bg-indigo-500"
         >
-          Ask Maestro, your AI tutor
+          {t("tutorOpen")}
         </button>
       )}
 
@@ -122,7 +134,7 @@ export default function MaestroTutor({ meta }: TutorPanelProps) {
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold leading-tight">Maestro</p>
-              <p className="truncate text-xs text-indigo-100">Tutoring: {meta.title}</p>
+              <p className="truncate text-xs text-indigo-100">{t("tutorTutoring", { title: meta.title })}</p>
             </div>
             <button
               type="button"
@@ -139,11 +151,8 @@ export default function MaestroTutor({ meta }: TutorPanelProps) {
           <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-4">
             {messages.length === 0 && !busy && (
               <div className="rounded-xl bg-indigo-50 p-4 text-sm leading-6 text-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-100">
-                <p className="font-medium">Hi! I&apos;m Maestro.</p>
-                <p className="mt-1 text-indigo-800/80 dark:text-indigo-200/80">
-                  Ask me to explain anything in this lesson differently, quiz you, or give feedback on what you&apos;re
-                  building. No question is too basic.
-                </p>
+                <p className="font-medium">{t("tutorGreet")}</p>
+                <p className="mt-1 text-indigo-800/80 dark:text-indigo-200/80">{t("tutorIntro")}</p>
               </div>
             )}
             {messages.map((m, i) => {
@@ -204,7 +213,9 @@ export default function MaestroTutor({ meta }: TutorPanelProps) {
 
           {meta.prompts.length > 0 && messages.length < 2 && (
             <div className="border-t border-zinc-200 p-3 dark:border-zinc-700">
-              <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-zinc-400">Try asking</p>
+              <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-zinc-400">
+                {t("tutorTryAsking")}
+              </p>
               <div className="flex flex-wrap gap-1.5">
                 {meta.prompts.map((p) => (
                   <button
@@ -231,7 +242,7 @@ export default function MaestroTutor({ meta }: TutorPanelProps) {
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask anything about this lesson…"
+              placeholder={t("tutorPlaceholder")}
               className="min-w-0 flex-1 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none transition-colors placeholder:text-zinc-400 focus:border-indigo-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
             />
             <button
@@ -239,7 +250,7 @@ export default function MaestroTutor({ meta }: TutorPanelProps) {
               disabled={busy || input.trim().length === 0}
               className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500 disabled:opacity-40"
             >
-              Send
+              {t("tutorSend")}
             </button>
           </form>
         </div>

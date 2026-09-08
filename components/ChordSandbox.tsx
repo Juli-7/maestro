@@ -4,21 +4,27 @@ import { useEffect, useRef, useState } from "react";
 import { C_KEY_CHORDS, C7_CHORD, PROGRESSION_GROUPS, type MappedChord, type ProgressionPreset } from "@/lib/theory";
 import { ensureAudio, stopAll, playChord, playProgression, audioTimeNow } from "@/lib/audio";
 import { askTutor, onSandboxLoad } from "@/lib/tutor";
+import { useLocale } from "@/lib/locale";
+import { DEGREE_NAMES_ZH, ZH_PRESET_GROUPS, ZH_PRESET_META } from "@/lib/i18n";
 
 const MAX_BARS = 8;
 const ALL_CHORDS: MappedChord[] = [...C_KEY_CHORDS, C7_CHORD];
 
 export default function ChordSandbox() {
+  const { t, locale } = useLocale();
   const [sequence, setSequence] = useState<MappedChord[]>([]);
   const [playingIndex, setPlayingIndex] = useState<number | null>(null);
   const [flashIndex, setFlashIndex] = useState<number | null>(null);
   const uiTimerRef = useRef<number | null>(null);
   const runIdRef = useRef(0);
 
-  useEffect(() => () => {
-    if (uiTimerRef.current) window.clearInterval(uiTimerRef.current);
-    stopAll();
-  }, []);
+  useEffect(
+    () => () => {
+      if (uiTimerRef.current) window.clearInterval(uiTimerRef.current);
+      stopAll();
+    },
+    []
+  );
 
   useEffect(() => {
     return onSandboxLoad((labels) => {
@@ -58,9 +64,7 @@ export default function ChordSandbox() {
       window.clearInterval(uiTimerRef.current);
       uiTimerRef.current = null;
     }
-    const info = playProgression(
-      sequence.map((c) => c.midis)
-    );
+    const info = playProgression(sequence.map((c) => c.midis));
     if (!info) return;
     const totalDur = sequence.length * info.barDur;
     setPlayingIndex(0);
@@ -89,9 +93,7 @@ export default function ChordSandbox() {
   }
 
   function loadPreset(preset: ProgressionPreset) {
-    const chords = preset.labels.map(
-      (label) => ALL_CHORDS.find((c) => c.label === label)!
-    );
+    const chords = preset.labels.map((label) => ALL_CHORDS.find((c) => c.label === label)!);
     stopPlayback();
     setSequence(chords);
   }
@@ -102,27 +104,37 @@ export default function ChordSandbox() {
     playProgression(preset.midis);
   }
 
-  function explainPreset(preset: ProgressionPreset) {
-    askTutor(
-      `I loaded the "${preset.name}" progression — ${preset.labels.join(" – ")} (${preset.roman}). Its mood is described as "${preset.mood}". Explain in beginner-friendly terms how this exact sequence creates that feeling: what "job" each chord does, which shared notes or movements pull us along, and where the tension resolves.`
-    );
+  function presetName(preset: ProgressionPreset) {
+    return locale === "zh" ? (ZH_PRESET_META[preset.name]?.name ?? preset.name) : preset.name;
   }
 
-  function askAboutProgression() {
-    if (sequence.length === 0) return;
-    const names = sequence.map((c) => c.label).join(" – ");
-    askTutor(
-      `I built a chord progression in C major: ${names}. What mood does it create and how can I improve it?`
-    );
+  function presetMood(preset: ProgressionPreset) {
+    return locale === "zh" ? (ZH_PRESET_META[preset.name]?.mood ?? preset.mood) : preset.mood;
+  }
+
+  function explainPreset(preset: ProgressionPreset) {
+    if (locale === "zh") {
+      const zh = ZH_PRESET_META[preset.name];
+      askTutor(
+        `我载入了「${zh?.name ?? preset.name}」进行——${preset.labels.join(" – ")}（${preset.roman}）。它的情绪被描述为「${zh?.mood ?? preset.mood}」。请用初学者听得懂的语言讲解：这个和弦序列具体如何营造出这种感觉？每个和弦的“职能”是什么，哪些共同的音和倾向拉着音乐往前走，紧张感最终在哪里解决？`
+      );
+    } else {
+      askTutor(
+        `I loaded the "${preset.name}" progression — ${preset.labels.join(" – ")} (${preset.roman}). Its mood is described as "${preset.mood}". Explain in beginner-friendly terms how this exact sequence creates that feeling: what "job" each chord does, which shared notes or movements pull us along, and where the tension resolves.`
+      );
+    }
+  }
+
+  function roleName(chord: MappedChord) {
+    if (!chord.degreeName) return "";
+    return locale === "zh" ? (DEGREE_NAMES_ZH[chord.degreeName] ?? chord.degreeName) : chord.degreeName;
   }
 
   return (
     <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">Progression Sandbox</h3>
-        <span className="text-xs text-zinc-500">
-          Key of C major <span className="mx-1">·</span> {sequence.length}/{MAX_BARS} bars
-        </span>
+        <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">{t("sandboxTitle")}</h3>
+        <span className="text-xs text-zinc-500">{t("sandboxKeyOfC", { a: sequence.length, b: MAX_BARS })}</span>
       </div>
 
       <div className="mb-5 grid grid-cols-4 gap-2 sm:grid-cols-8">
@@ -131,24 +143,23 @@ export default function ChordSandbox() {
             key={chord.label}
             type="button"
             onClick={() => addChord(chord)}
+            title={roleName(chord)}
             className="group rounded-xl border border-zinc-300 px-1 py-3 text-center transition-all hover:-translate-y-0.5 hover:border-rose-400 hover:shadow-sm dark:border-zinc-700 dark:hover:border-rose-500"
           >
             <span className="block text-base font-semibold text-zinc-900 dark:text-zinc-100">{chord.label}</span>
             <span className="mt-0.5 block text-[11px] font-medium text-zinc-500 group-hover:text-rose-500">
               {chord.roman}
             </span>
-            <span className="block text-[10px] leading-tight text-zinc-400">{chord.degreeName}</span>
+            <span className="block text-[10px] leading-tight text-zinc-400">{roleName(chord)}</span>
           </button>
         ))}
       </div>
 
       <div className="mb-4">
-        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-400">
-          Tap chords in order to build a progression (they play as you add them)
-        </p>
+        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-400">{t("sandboxTapHint")}</p>
         {sequence.length === 0 ? (
           <div className="rounded-xl border border-dashed border-zinc-300 px-4 py-6 text-center text-sm text-zinc-400 dark:border-zinc-700">
-            No chords yet — tap above or load a preset below
+            {t("sandboxEmpty")}
           </div>
         ) : (
           <div className="flex min-h-[3rem] flex-wrap items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-800/40">
@@ -181,7 +192,7 @@ export default function ChordSandbox() {
           disabled={sequence.length === 0}
           className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-300"
         >
-          Play progression
+          {t("sandboxPlay")}
         </button>
         <button
           type="button"
@@ -192,7 +203,7 @@ export default function ChordSandbox() {
           disabled={sequence.length === 0}
           className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
         >
-          Undo
+          {t("sandboxUndo")}
         </button>
         <button
           type="button"
@@ -203,66 +214,80 @@ export default function ChordSandbox() {
           disabled={sequence.length === 0}
           className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
         >
-          Clear
+          {t("sandboxClear")}
         </button>
         {sequence.length > 0 && (
           <button
             type="button"
-            onClick={askAboutProgression}
+            onClick={() => {
+              const names = sequence.map((c) => c.label).join(" – ");
+              if (locale === "zh") {
+                askTutor(
+                  `我在 C 大调里搭了一个和弦进行：${names}。它带来什么情绪？怎么改进会更好？请用中文回答。`
+                );
+              } else {
+                askTutor(
+                  `I built a chord progression in C major: ${names}. What mood does it create and how can I improve it?`
+                );
+              }
+            }}
             className="ml-auto rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-rose-500"
           >
-            Ask Maestro about this
+            {t("sandboxAskMaestro")}
           </button>
         )}
       </div>
 
       <div>
-        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-400">
-          Sample progressions by mood <span className="normal-case text-zinc-300">· pick one, then ask Maestro why it feels that way</span>
-        </p>
+        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-400">{t("sandboxSamples")}</p>
         <div className="space-y-4">
           {PROGRESSION_GROUPS.map((group) => (
             <div key={group.label}>
-              <p className="mb-1.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400">{group.label}</p>
+              <p className="mb-1.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+                {locale === "zh" ? (ZH_PRESET_GROUPS[group.label] ?? group.label) : group.label}
+              </p>
               <div className="grid gap-1.5 sm:grid-cols-2">
-                {group.presets.map((preset) => (
-                  <div
-                    key={preset.name}
-                    className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50/70 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-800/40"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => loadPreset(preset)}
-                      title={preset.description}
-                      className="min-w-0 flex-1 text-left"
+                {group.presets.map((preset) => {
+                  const zh = locale === "zh" ? ZH_PRESET_META[preset.name] : undefined;
+                  return (
+                    <div
+                      key={preset.name}
+                      className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50/70 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-800/40"
                     >
-                      <span className="block truncate text-sm font-semibold text-zinc-800 hover:text-rose-600 dark:text-zinc-100 dark:hover:text-rose-400">
-                        {preset.name}
-                      </span>
-                      <span className="block truncate text-[11px] text-zinc-500">
-                        {preset.roman} · {preset.mood}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => playPreset(preset)}
-                      aria-label={`Play ${preset.name}`}
-                      title="Load and play"
-                      className="shrink-0 rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-white dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-900"
-                    >
-                      Play
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => explainPreset(preset)}
-                      aria-label={`Explain ${preset.name}`}
-                      title="Ask Maestro to explain the mood"
-                      className="shrink-0 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400 dark:hover:bg-rose-950"
-                    >
-                      Explain
-                    </button>
-                  </div>
-                ))}
+                      <button
+                        type="button"
+                        onClick={() => loadPreset(preset)}
+                        title={zh?.description ?? preset.description}
+                        className="min-w-0 flex-1 text-left"
+                      >
+                        <span className="block truncate text-sm font-semibold text-zinc-800 hover:text-rose-600 dark:text-zinc-100 dark:hover:text-rose-400">
+                          {presetName(preset)}
+                        </span>
+                        <span className="block truncate text-[11px] text-zinc-500">
+                          {preset.roman} · {presetMood(preset)}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => playPreset(preset)}
+                        aria-label={`${t("sandboxPlayShort")} ${presetName(preset)}`}
+                        title={t("sandboxPlayShort")}
+                        className="shrink-0 rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-white dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-900"
+                      >
+                        {t("sandboxPlayShort")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => explainPreset(preset)}
+                        aria-label={`${t("sandboxExplain")} ${presetName(preset)}`}
+                        title={t("sandboxExplain")}
+                        className="shrink-0 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400 dark:hover:bg-rose-950"
+                      >
+                        {t("sandboxExplain")}
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ))}

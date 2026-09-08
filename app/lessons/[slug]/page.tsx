@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import type { MDXComponents } from "mdx/types";
 
 import { lessonDef, trackDef, neighbors, allSlugs } from "@/lib/course";
+import { getLocale } from "@/lib/locale-server";
+import { translate } from "@/lib/i18n";
 import MaestroTutor from "@/components/MaestroTutor";
 import LessonProgressButton from "@/components/LessonProgressButton";
 
@@ -53,18 +55,21 @@ export function generateStaticParams() {
 
 export default async function LessonPage({ params }: LessonPageProps) {
   const { slug } = await params;
-  const def = lessonDef(slug);
+  const locale = await getLocale();
+  const def = lessonDef(slug, locale);
   if (!def) notFound();
   const { meta, Content } = def;
-  const track = trackDef(meta.track);
-  const { prev, next } = neighbors(slug);
+  const track = trackDef(meta.track, locale);
+  const { prev, next } = neighbors(slug, locale);
+  const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
+    translate(locale, key, vars);
 
   return (
     <div className="min-h-screen">
       <main className="mx-auto max-w-3xl px-6 pb-32 pt-10">
         <nav className="mb-8 flex flex-wrap items-center gap-2 text-sm text-zinc-500">
           <Link href="/" className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100">
-            Course home
+            {t("lessonBackHome")}
           </Link>
           <span aria-hidden>›</span>
           <Link
@@ -103,7 +108,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
             <Content components={mdxComponents} />
           ) : (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-100">
-              <p className="font-semibold">This lesson is being written.</p>
+              <p className="font-semibold">{t("lessonUnderConstruction")}</p>
               <p className="mt-1 text-sm opacity-80">{meta.summary}</p>
             </div>
           )}
@@ -125,7 +130,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
                 href={`/lessons/${next.meta.slug}`}
                 className="rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-300"
               >
-                {next.Content ? "Next" : "Up next"}:{" "}
+                {next.Content ? `${t("lessonNext")}: ` : `${t("lessonUpNext")}: `}
                 {next.meta.title.length > 24 ? `${next.meta.title.slice(0, 24)}…` : next.meta.title}
               </Link>
             ) : null}
